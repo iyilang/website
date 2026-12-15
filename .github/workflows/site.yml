@@ -128,7 +128,8 @@ jobs:
       # build that passes locally is not the build that publishes.
       - name: Generate, build, and gate the built site
         working-directory: site
-        # The build reads commit and tag history from both nested checkouts.
+        # Git history affects the build; stoop recorded the nested .git reads:
+        # https://github.com/jwaldrip/stoop/issues/440
         env:
           STOOP_FULL: '1'
         shell: stoop sh {0}
