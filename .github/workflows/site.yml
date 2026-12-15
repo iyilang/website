@@ -128,6 +128,9 @@ jobs:
       # build that passes locally is not the build that publishes.
       - name: Generate, build, and gate the built site
         working-directory: site
+        # The build reads commit and tag history from both nested checkouts.
+        env:
+          STOOP_FULL: '1'
         shell: stoop sh {0}
         run: npm run build
 
