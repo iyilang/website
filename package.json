@@ -15,7 +15,7 @@
     "dev": "astro dev",
     "prebuild": "npm run generate",
     "build": "astro build",
-    "postbuild": "node scripts/prose.mjs && node scripts/links.mjs && node scripts/budget.mjs",
+    "postbuild": "node scripts/prose.mjs && node scripts/links.mjs && node scripts/budget.mjs && node --test scripts/navigation.test.mjs",
     "budget:adopt": "node scripts/budget.mjs --adopt",
     "preview": "astro preview",
     "precheck": "npm run generate",

@@ -8,7 +8,7 @@ import Sample from "../components/Sample.astro";
 import Quote from "../components/Quote.astro";
 import Platform from "../components/Platform.astro";
 import facts from "../generated/facts.json";
-import { tourSamples, runnable, playgroundHref } from "../playground/samples";
+import { tourSamples, runnable } from "../playground/samples";
 import { latestRelease, releaseAssets, windowsAsset } from "../lib/release";
 import platforms from "../generated/targets.json";
 import { SPELLED } from "../lib/lessons";
@@ -35,10 +35,7 @@ if (first === undefined || !runnable(first)) {
       "has no output to show beside it. Regenerate with npm run record:wasm.",
   );
 }
-const firstHref = playgroundHref(first.path);
-if (firstHref === null) {
-  throw new Error(`index: ${first.path} has no playground page to link to`);
-}
+const firstHref = "https://guides.iyi.dev/";
 
 const base = import.meta.env.BASE_URL;
 const loop = facts.recorded.edit_loop;
@@ -188,14 +185,14 @@ const windows = windowsAsset(release);
           This is the first program of the tour, and the output beside it is
           what the compiler's build of it printed.
         </p>
-        <a class="link" href={firstHref}>Run it in the playground →</a>
+        <a class="link" href={firstHref}>Try a program in Guides →</a>
       </div>
       <div>
         <Sample path={first.path} />
         <div class="console">
           <div class="console-chrome">
             <span class="caption">output</span>
-            <a class="copy run-here" href={firstHref}>Run it in the browser ▸</a>
+            <a class="copy run-here" href={firstHref}>Explore Guides ▸</a>
           </div>
           <pre><span class="out">{first.nativeStdout}</span></pre>
         </div>

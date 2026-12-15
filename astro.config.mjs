@@ -51,15 +51,19 @@ export default defineConfig({
   integrations: [
     mdx(),
     sitemap({
-      filter: (page) => !unlisted.has(page),
+      filter: (page) => {
+        const path = new URL(page).pathname.slice(base.replace(/\/*$/, "/").length);
+        return !unlisted.has(page) && !/^(?:learn|playground|reference)\/?$/.test(path);
+      },
       serialize: (item) => ({ ...item, lastmod: pageDate(item.url) ?? item.lastmod }),
     }),
   ],
 
-  // A lesson's URL is its file name, and a published URL outlives a rename:
-  // the old one answers with a page that sends the reader to the new one.
-  // `/learn/import-and-using/` named `using`, which iyi 0.15.0 removed.
+  // GitHub Pages serves static HTML, so Astro emits meta refresh redirects.
   redirects: {
+    "/learn/": "https://guides.iyi.dev/",
+    "/playground/": "https://guides.iyi.dev/",
+    "/reference/": "https://docs.iyi.dev/",
     "/learn/import-and-using/": "/learn/import/",
   },
 

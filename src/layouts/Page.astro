@@ -168,15 +168,10 @@ const dateModified = [release.date, dated[routeFile], source && dated[source]]
   .sort()
   .at(-1)!;
 
-/* The trail from the home page to this one, for the BreadcrumbList. Only the
- * sections that are pages of their own appear in it: /reference/prelude/ is a
- * path segment and not a page, and a breadcrumb that links to it links to a
- * 404. The home page has no trail, and neither does a page that is not an
- * address. */
+/* The trail from the home page to this one, for the BreadcrumbList. Only
+ * local sections with their own index pages appear as intermediate crumbs.
+ * The home page has no trail, and neither does a page that is not an address. */
 const sections: [string, string][] = [
-  ["Learn", "learn/"],
-  ["Reference", "reference/"],
-  ["Playground", "playground/"],
   ["Project", "project/"],
   ["Blog", "blog/"],
 ];
@@ -290,16 +285,22 @@ const ld = {
 };
 
 const nav = [
-  ["Why iyi", "why/"],
-  ["Learn", "learn/"],
-  ["Reference", "reference/"],
-  ["Agents", "agents/"],
-  ["Playground", "playground/"],
-  ["Blog", "blog/"],
-  ["Install", "install/"],
+  ["Why iyi", "https://iyi.dev/why/"],
+  ["Guides", "https://guides.iyi.dev/"],
+  ["Agents", "https://iyi.dev/agents/"],
+  ["Blog", "https://iyi.dev/blog/"],
+  ["Install", "https://iyi.dev/install/"],
+  ["Try", "https://try.iyi.dev/"],
+  ["Docs", "https://docs.iyi.dev/"],
+  ["Packages", "https://packs.iyi.dev/"],
+  ["Forum", "https://forum.iyi.dev/"],
+  ["GitHub", "https://github.com/iyilang/iyi"],
 ];
 
-const current = (path: string) => here.startsWith(href(path));
+const current = (url: string) => {
+  const target = new URL(url);
+  return target.origin === "https://iyi.dev" && here.startsWith(href(target.pathname.slice(1)));
+};
 ---
 
 <!doctype html>
@@ -391,24 +392,12 @@ const current = (path: string) => here.startsWith(href(path));
             {
               nav.map(([label, path]) => (
                 <li>
-                  <a href={href(path)} aria-current={current(path) ? "page" : undefined}>
+                  <a href={path} aria-current={current(path) ? "page" : undefined}>
                     {label}
                   </a>
                 </li>
               ))
             }
-            <li><a href="https://guides.iyi.dev/">Guides</a></li>
-            <li><a href="https://try.iyi.dev/">Try</a></li>
-            <li><a href="https://docs.iyi.dev/">Docs</a></li>
-            <li>
-              <a href="https://packs.iyi.dev/">Packages</a>
-            </li>
-            <li>
-              <a href="https://forum.iyi.dev/">Forum</a>
-            </li>
-            <li>
-              <a href="https://github.com/iyilang/iyi">GitHub</a>
-            </li>
           </ul>
         </nav>
         {/* Both controls are hidden until the script claims the masthead: a
@@ -529,20 +518,14 @@ const current = (path: string) => here.startsWith(href(path));
               {
                 nav.map(([label, path]) => (
                   <li>
-                    <a href={href(path)}>{label}</a>
+                    <a href={path}>{label}</a>
                   </li>
                 ))
               }
             </ul>
             <ul>
-              <li><a href="https://guides.iyi.dev/">Guides</a></li>
-              <li><a href="https://try.iyi.dev/">Try</a></li>
-              <li><a href="https://docs.iyi.dev/">Docs</a></li>
-              <li><a href="https://packs.iyi.dev/">Packages</a></li>
-              <li><a href="https://github.com/iyilang/iyi">Source on GitHub</a></li>
               <li><a href="https://www.reddit.com/r/iyilang/">Reddit</a></li>
               <li><a href="https://discord.gg/hKYtbSNTx2">Discord</a></li>
-              <li><a href="https://forum.iyi.dev/">Forum</a></li>
               <li><a href="https://x.com/iyi_lang">X</a></li>
               <li><a href={href("project/notice/")}>License and notices</a></li>
             </ul>

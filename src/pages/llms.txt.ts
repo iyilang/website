@@ -9,24 +9,18 @@
  */
 import type { APIRoute } from "astro";
 import facts from "../generated/facts.json";
-import { getCollection } from "astro:content";
-import { tourSections, wasmProvenance } from "../playground/samples";
+import { wasmProvenance } from "../playground/samples";
 import { latestRelease } from "../lib/release";
 import platforms from "../generated/targets.json";
 import proofs from "../generated/proofs.json";
 import { SPELLED } from "../lib/lessons";
 import agent from "../../records/agent.json";
 import readme from "../generated/readme.json";
-import { reference } from "../lib/reference";
 
 export const GET: APIRoute = async ({ site }) => {
   const origin = (site ?? new URL("https://iyi.dev")).href.replace(/\/$/, "");
   const loop = facts.recorded.edit_loop;
 
-  /* The lessons, counted rather than stated. The path grew from five to eight
-   * in one afternoon and this file said five; an agent reading it would have
-   * been told the site is smaller than it is. */
-  const lessons = await getCollection("learn");
   const bin = facts.recorded.hello_binary;
   const pack = facts.recorded.context_pack;
   const s = facts.structural;
@@ -61,13 +55,6 @@ export const GET: APIRoute = async ({ site }) => {
     .map(
       (f) =>
         `    ${f.command}${" ".repeat(Math.max(1, 52 - f.command.length))}exit ${f.exitCode}, answers on ${f.payload}`,
-    )
-    .join("\n");
-
-  const tour = tourSections
-    .map(
-      (section) =>
-        `- ${section.title}: ${section.steps.map((step) => `[${step.id}](${origin}/playground/${step.id}/)`).join(", ")}`,
     )
     .join("\n");
 
@@ -136,11 +123,9 @@ an iyi module; iyi consumes Crystal, not the other way around.
 
 - [Home](${origin}/): the one line, a listing that runs, the Crystal section.
 - [Why iyi](${origin}/why/): the four sides, each with its measurement and machine.
-- [Learn](${origin}/learn/): ${SPELLED[lessons.length] ?? lessons.length} lessons on the rule, each running a real program.
-- [Reference](${origin}/reference/): the standard library, ${reference.prelude.length} prelude types and ${reference.modules.length} std modules, as \`iyi doc\` prints them.
+- [Guides](https://guides.iyi.dev/): lessons and programs to try.
+- [Docs](https://docs.iyi.dev/): standard library documentation.
 - [Install](${origin}/install/): the one-line installer, the by-hand version, and from source.
-- [Playground](${origin}/playground/): the tour, ${tourSections.reduce((n, x) => n + x.steps.length, 0)} short programs that run in the browser.
-- [Playground evidence](${origin}/playground/evidence/): what ran, what checked it.
 - [For your agents](${origin}/agents/): the loop above as a transcript, every frame a real run.
 - [Download](${origin}/download/): every artifact, the \`uname\` pair it is for, and how to verify it.
 - [Targets](${origin}/targets/): what CI type-checks, audits and runs, per triple.
@@ -149,10 +134,6 @@ an iyi module; iyi consumes Crystal, not the other way around.
 
 The design record and the release notes live in the repository: SPEC.md and
 CHANGELOG.md are read there, which is where they are kept current.
-
-## The tour
-
-${tour}
 
 ## Provenance
 

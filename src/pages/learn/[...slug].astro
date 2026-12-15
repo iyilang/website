@@ -81,7 +81,7 @@ const base = import.meta.env.BASE_URL;
 const rules = rulesOf(lesson);
 const run = runOf(lesson);
 const sources = lesson.data.sources ?? [];
-const indexHref = `${base.replace(/\/$/, "")}/learn/`;
+const indexHref = "https://guides.iyi.dev/";
 
 // Every recorded rejection this step shows. The first is the one the lesson's
 // closing paragraph leads into and the one that carries the extra files the
@@ -217,7 +217,7 @@ const steps = (await sequence()).map((step) => ({
               ← {previous.data.order}. {previous.data.title}
             </a>
           ) : (
-            <a class="button button--ghost" href={indexHref}>← All steps</a>
+            <a class="button button--ghost" href={indexHref}>← Guides</a>
           )
         }
         {
@@ -226,7 +226,7 @@ const steps = (await sequence()).map((step) => ({
               {next.data.order}. {next.data.title} →
             </a>
           ) : (
-            <a class="button" href={`${base.replace(/\/$/, "")}/playground/`}>The syntax tour →</a>
+            <a class="button" href="https://guides.iyi.dev/">Explore Guides →</a>
           )
         }
       </nav>
