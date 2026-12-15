@@ -23,6 +23,8 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * *'
 
 permissions:
   contents: read
@@ -40,6 +42,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    env:
+      STOOP_FULL: ${{ github.event_name == 'schedule' && '1' || '' }}
     steps:
       # Full history, not a shallow clone: scripts/modified.mjs dates each
       # page by the last commit that touched its source, and a clone of depth
@@ -86,8 +90,13 @@ jobs:
         with:
           python-version: "3.12"
 
+      - uses: jwaldrip/stoop@3ee92eb59799621effc4717461ef85944ed4af78 # v0.17.0
+        with:
+          scope: site
+
       - name: The paths the documents cite
         working-directory: site
+        shell: stoop sh {0}
         run: python3 bench/website_citations.py
 
       - name: Install site dependencies
@@ -100,6 +109,7 @@ jobs:
       # writing fails here rather than rendering the word "undefined".
       - name: Type-check the pages
         working-directory: site
+        shell: stoop sh {0}
         run: npm run check
 
       # `npm run build` is the whole chain and it is the same one a developer
@@ -118,6 +128,7 @@ jobs:
       # build that passes locally is not the build that publishes.
       - name: Generate, build, and gate the built site
         working-directory: site
+        shell: stoop sh {0}
         run: npm run build
 
       # Pages only from main or a dispatch. A pull request has answered the
@@ -125,10 +136,10 @@ jobs:
       # token has no pages scope, so configuring Pages there would fail for a
       # reason that says nothing about the branch.
       - uses: actions/configure-pages@v5
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.event_name != 'schedule'
 
       - uses: actions/upload-pages-artifact@v3
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.event_name != 'schedule'
         with:
           path: site/dist
 
@@ -138,7 +149,7 @@ jobs:
   # them. A pull request never gets here, and it has no artifact to deploy.
   deploy:
     needs: build
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     environment:
       name: github-pages
