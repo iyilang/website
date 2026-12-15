@@ -45,7 +45,7 @@ export const reference = stdlib as unknown as {
 
 const base = import.meta.env.BASE_URL.replace(/\/*$/, "/");
 
-export const referenceHref = (): string => `${base}reference/`;
+export const referenceHref = (): string => "https://docs.iyi.dev/";
 export const moduleHref = (page: ModulePage): string => `${base}reference/std/${page.slug}/`;
 export const typeHref = (page: ReferencePage): string => `${base}reference/prelude/${page.slug}/`;
 

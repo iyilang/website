@@ -23,7 +23,7 @@ import { sequence, rulesOf, breakCases, runOf, lessonHref } from "../lib/lessons
 import { selectSample, type Selection } from "../lib/sample-select";
 import { latestRelease } from "../lib/release";
 import { reference, moduleHref, typeHref } from "../lib/reference";
-import { tourSections, blurbOf, playgroundHref } from "../playground/samples";
+import { tourSections, blurbOf } from "../playground/samples";
 import { recordedText } from "../lib/highlight";
 
 /** A fenced block, with a fence longer than any backtick run inside it. */
@@ -97,7 +97,7 @@ export const GET: APIRoute = async ({ site }) => {
       at(lessonHref(base, lesson)),
       lesson.data.summary,
       rules,
-      `Grounded in ${run.path}${run.href ? `, which runs at ${at(run.href)}` : ""}.`,
+      `Grounded in ${run.path}. Explore programs at https://guides.iyi.dev/.`,
       lessonText(lesson.id, lesson.body ?? ""),
       broken,
       `### What the rule bought\n\n${lesson.data.bought}`,
@@ -108,10 +108,9 @@ export const GET: APIRoute = async ({ site }) => {
     [
       `## Tour: ${section.title}`,
       ...section.steps.map((step) => {
-        const href = playgroundHref(step.path);
         return [
           `### ${step.id}`,
-          `${blurbOf(step.path)}. ${href ? at(href) : step.path}`,
+          `${blurbOf(step.path)}. Source: ${step.path}`,
           fence(selectSample({ path: step.path }).text, "iyi"),
         ].join("\n\n");
       }),

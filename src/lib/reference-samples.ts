@@ -37,7 +37,7 @@
  * checked against the file exactly like every other listing on the site.
  */
 import samples from "../generated/samples/index.json";
-import { curatedSamples, playgroundHref, tourSamples } from "../playground/samples";
+import { curatedSamples, tourSamples } from "../playground/samples";
 import { reference, type ModulePage, type ReferencePage } from "./reference";
 
 export interface SampleExample {
@@ -63,11 +63,7 @@ const PER_PAGE = 2;
  * enough that two of them do not bury the page's own declarations. */
 const CAP = 16;
 
-const base = import.meta.env.BASE_URL.replace(/\/*$/, "/");
-
-/* The search order, built once. Every tour step has a page under
- * /playground/, runnable or recorded, which is the same href the learn index
- * builds for a step the wasm record does not cover. */
+/* Search tour programs first, then other repository samples. */
 const tourOrder = tourSamples.map((step) => step.path);
 const curatedIyi = curatedSamples.filter((sample) => sample.set === "iyi").map((sample) => sample.path);
 const indexed = Object.values(samples as Record<string, Indexed>);
@@ -237,10 +233,6 @@ function excerpt(lines: string[], at: number): { start: number; end: number } {
 }
 
 function linkOf(path: string): Pick<SampleExample, "href" | "link"> {
-  const run = playgroundHref(path);
-  if (run !== null) return { href: run, link: "run" };
-  const step = tourSamples.find((candidate) => candidate.path === path);
-  if (step !== undefined) return { href: `${base}playground/${step.id}/`, link: "recorded" };
   return {
     href: `https://github.com/iyilang/iyi/blob/${reference.release.tag}/${path}`,
     link: "source",
