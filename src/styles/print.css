@@ -42,9 +42,6 @@
   /* Furniture. The skip link, the masthead - which carries both controls, so
    * neither needs a line here - the footer's link list, and every control in
    * the page: a control on paper is a lie about what the page can do. */
-  .skip,
-  .masthead,
-  .colophon-links,
   .copy,
   .replay,
   .decl-toggle {

@@ -38,12 +38,14 @@
 
 import { createRequire } from "node:module";
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { dirname, relative, resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const out = resolve(here, "..", "src", "generated");
+const out = resolve(here, "..", "chrome");
+const check = process.argv.includes("--check");
 const require = createRequire(import.meta.url);
+const outputs = new Map();
 
 /**
  * The faces the stylesheets ask for, and nothing else.
@@ -122,7 +124,8 @@ for (const { pkg, sheet } of FACES) {
     // and the stylesheet this writes lives in src/generated. Resolved through
     // the package's own exports first, so a hoisted, nested or linked
     // node_modules all give the path that is really on disk.
-    const href = relative(out, file).split("\\").join("/");
+    const href = `fonts/${at.file}`;
+    outputs.set(href, readFileSync(file));
 
     rules.push(
       block
@@ -158,8 +161,23 @@ const banner = `/* Written by scripts/fonts.mjs. Do not edit: every rule here is
  * The unicode ranges in particular are the package's and must never be typed.
  */\n\n`;
 
-mkdirSync(out, { recursive: true });
-writeFileSync(resolve(out, "fonts.css"), banner + rules.join("\n\n") + "\n", "utf8");
+for (const { pkg } of FACES) {
+  const license = resolve(dirname(require.resolve(`${pkg}/package.json`)), "LICENSE");
+  const name = pkg.endsWith("mona-sans") ? "OFL-Mona-Sans.txt" : "OFL-JetBrains-Mono.txt";
+  outputs.set(`fonts/${name}`, readFileSync(license));
+}
+outputs.set("fonts.css", Buffer.from(banner + rules.join("\n\n") + "\n"));
+if (!check) mkdirSync(resolve(out, "fonts"), { recursive: true });
+for (const [name, contents] of outputs) {
+  const path = resolve(out, name);
+  if (check) {
+    let actual;
+    try { actual = readFileSync(path); } catch { throw new Error(`fonts: missing ${name}; run npm run fonts`); }
+    if (!actual.equals(contents)) throw new Error(`fonts: ${name} differs; run npm run fonts`);
+  } else {
+    writeFileSync(path, contents);
+  }
+}
 
 const bytes = kept.reduce((sum, f) => sum + f.bytes, 0);
 console.log(
