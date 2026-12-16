@@ -303,7 +303,8 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(
   text-decoration: none;
 }
 
-.iyi-wordmark, .iyi-nav a, .iyi-colophon, .iyi-colophon a, .iyi-subbar { font-family: var(--font-text); }
+.iyi-wordmark, .iyi-nav a, .iyi-colophon, .iyi-subbar { font-family: var(--font-text); }
+.iyi-colophon a { font-family: inherit; }
 .iyi-colophon-bottom { font-family: var(--font-mono); }
 .iyi-colophon-bottom:empty { display: none; }
 .iyi-button { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: var(--radius); background: var(--ink); color: var(--paper); font: 600 15px var(--font-sans); line-height: 1; text-decoration: none; border: var(--hair) solid transparent; width: fit-content; cursor: pointer; }
