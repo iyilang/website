@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "generate": "node scripts/fonts.mjs && node scripts/facts.mjs && node scripts/targets.mjs && node scripts/proofs.mjs && node scripts/releases.mjs && node scripts/notes.mjs && node scripts/modified.mjs && node scripts/install-targets.mjs && node scripts/samples.mjs && node scripts/thesis.mjs && node scripts/project.mjs && node scripts/download.mjs && node scripts/records.mjs && node scripts/stdlib.mjs && node scripts/contrast.mjs && node scripts/no-transcription.mjs && node scripts/blocker.mjs",
+    "generate": "node scripts/fonts.mjs --check && node scripts/facts.mjs && node scripts/targets.mjs && node scripts/proofs.mjs && node scripts/releases.mjs && node scripts/notes.mjs && node scripts/modified.mjs && node scripts/install-targets.mjs && node scripts/samples.mjs && node scripts/thesis.mjs && node scripts/project.mjs && node scripts/download.mjs && node scripts/records.mjs && node scripts/stdlib.mjs && node scripts/contrast.mjs && node scripts/no-transcription.mjs && node scripts/blocker.mjs",
+    "fonts": "node scripts/fonts.mjs",
     "generate:install-targets": "node scripts/install-targets.mjs",
     "record:wasm": "node scripts/record-wasm.mjs",
     "record:diagnostics": "node scripts/record-diagnostics.mjs",
@@ -15,7 +16,7 @@
     "dev": "astro dev",
     "prebuild": "npm run generate",
     "build": "astro build",
-    "postbuild": "node scripts/prose.mjs && node scripts/links.mjs && node scripts/budget.mjs && node --test scripts/navigation.test.mjs",
+    "postbuild": "node scripts/prose.mjs && node scripts/links.mjs && node scripts/budget.mjs && node --test scripts/navigation.test.mjs scripts/chrome.test.mjs",
     "budget:adopt": "node scripts/budget.mjs --adopt",
     "preview": "astro preview",
     "precheck": "npm run generate",

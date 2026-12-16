@@ -2,7 +2,7 @@
 // The palette's contrast, computed rather than remembered.
 //
 // THE BUG THIS EXISTS TO PREVENT, because it had already happened.
-// `src/styles/tokens.css` carried a comment reading "Contrast on white,
+// `chrome/tokens.css` carried a comment reading "Contrast on white,
 // computed not guessed: ink 16.4:1, graphite 8.2:1, mute 5.1:1, brand 4.9:1,
 // brand-deep 6.9:1". Four of those five were wrong and one was wrong in the
 // direction that matters: `--mute` is 4.83:1 on white, not 5.1:1, so the token
@@ -32,11 +32,12 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const styles = resolve(here, "..", "src", "styles");
+const chrome = resolve(here, "..", "chrome");
 
 /* ------------------------------------------------------------------------ */
 
 const tokens = (() => {
-  const text = readFileSync(join(styles, "tokens.css"), "utf8");
+  const text = readFileSync(join(chrome, "tokens.css"), "utf8");
   const found = new Map();
   for (const [, name, hex] of text.matchAll(/--([a-z-]+):\s*(#[0-9a-fA-F]{3,8})\s*;/g)) {
     found.set(name, hex);
@@ -84,7 +85,7 @@ const value = (name) => {
 const GROUNDS = ["paper", "raise", "card", "code", "brand-soft"];
 
 /**
- * And in the dark one. `src/styles/tokens.css` declares the dark palette under
+ * And in the dark one. `chrome/tokens.css` declares the dark palette under
  * `-dark` names beside the light one and the media query only aliases, which
  * is deliberate: this gate reads the file with one regex into one flat map, so
  * redeclaring the same names inside the query would have made it measure the
@@ -227,15 +228,15 @@ if (failed.length > 0) {
 const RATIO = /\b\d+(?:\.\d+)?\s*:\s*1\b(?!\d)/;
 const transcribed = [];
 
-for (const entry of readdirSync(styles)) {
-  const path = join(styles, entry);
+for (const dir of [styles, chrome]) for (const entry of readdirSync(dir)) {
+  const path = join(dir, entry);
   if (!statSync(path).isFile() || !entry.endsWith(".css")) continue;
   const text = readFileSync(path, "utf8");
   for (const [comment] of text.matchAll(/\/\*[\s\S]*?\*\//g)) {
     const before = text.slice(0, text.indexOf(comment)).split("\n").length;
     comment.split("\n").forEach((line, index) => {
       if (!RATIO.test(line)) return;
-      transcribed.push({ file: relative(styles, path), line: before + index, text: line.trim() });
+      transcribed.push({ file: relative(resolve(here, ".."), path), line: before + index, text: line.trim() });
     });
   }
 }

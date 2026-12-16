@@ -11,7 +11,7 @@
  *
  * So it is generated. `background_color` is the ground a shell paints while
  * the page is still loading and `theme_color` is the chrome around it, and
- * both are `--paper`, read out of `src/styles/tokens.css`, because that is the
+ * both are `--paper`, read out of `chrome/tokens.css`, because that is the
  * colour the masthead is. A manifest cannot answer `prefers-color-scheme`, so
  * it answers with the light scheme the site defaults to; the two
  * `<meta name="theme-color">` tags in the layout are what carry the dark one,
@@ -19,13 +19,13 @@
  *
  * Renaming the token fails this build. That is the point of reading it.
  */
-import tokensCss from "../styles/tokens.css?raw";
+import tokensCss from "../../chrome/tokens.css?raw";
 
 const token = (name: string): string => {
   const found = new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{3,8})\\s*;`).exec(tokensCss);
   if (!found) {
     throw new Error(
-      `site.webmanifest: src/styles/tokens.css declares no --${name}. The ` +
+      `site.webmanifest: chrome/tokens.css declares no --${name}. The ` +
         `manifest's colours are read from the palette so there is one place ` +
         `they are decided, and that place no longer has this name.`,
     );

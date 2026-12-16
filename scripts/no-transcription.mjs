@@ -91,6 +91,7 @@ function walk(dir) {
 for (const dir of SCAN) {
   walk(join(root, dir));
 }
+walk(join(root, "..", "chrome"));
 
 if (hits.length > 0) {
   console.error(

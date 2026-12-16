@@ -37,7 +37,7 @@ resolved, and the sentence was still false. Most of that blind spot cannot be
 closed cheaply - a claim about the built page needs the built page - but one
 corner of it can, and it is the corner where these documents actually
 transcribe machine values: the palette table states a hex for a token that
-`src/styles/tokens.css` declares.
+`chrome/tokens.css` declares.
 
 So a line that puts a backticked custom property beside a backticked hex is
 read as a statement about that declaration, and the declaration has to say the
@@ -96,7 +96,7 @@ TRAILING = ".,;:!?)"
 # (`prefers-color-scheme: dark` points each name at its own dark literal), and
 # that is a second context rather than a second value for the one the table
 # states. Reading the whole file instead reports every light value as an alias.
-TOKENS = "src/styles/tokens.css"
+TOKENS = "chrome/tokens.css"
 BASE = re.compile(r"^:root\s*\{\n(.*?)^\}", re.S | re.M)
 DECLARATION = re.compile(r"^\s*(--[a-z0-9-]+):\s*([^;]+);", re.M)
 

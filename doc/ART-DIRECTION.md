@@ -45,7 +45,7 @@ because they are above the fold; the footer's is lazy.
 
 ## Palette
 
-Committed values, in `src/styles/tokens.css`. The contrast of every pair they
+Committed values, in `chrome/tokens.css`. The contrast of every pair they
 are used in is computed by `scripts/contrast.mjs` on each build and the build
 fails under the floor the pair's role requires, so no ratio is written down
 here or there: the file that once recorded five of them had four wrong.
@@ -373,7 +373,7 @@ Recorded because each is a way this specific site could fail.
 - No control offered where it cannot act. The menu button, the scheme switch,
   every replay button, the loop's tabs and its reader switch appear only once
   a script has claimed them.
-- No colour outside `src/styles/tokens.css`. Both schemes are literals in the
+- No colour outside `chrome/tokens.css`. Both schemes are literals in the
   base `:root`; the dark scheme only aliases them. A `<meta name="theme-color">`
   and the web manifest take a literal and no variable, so they read the token
   file at build time rather than repeating it.

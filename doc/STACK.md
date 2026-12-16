@@ -61,7 +61,7 @@ site/
     prose.mjs               build gate: forbids a word or figure welded to the
                             next one in the built HTML
   src/
-    styles/                 tokens.css, base.css, code.css
+    styles/                 base.css, code.css
     components/             Measure, Stamped, DurationChart, Sample, Quote,
                             Compare, Frame, Lifted, ReleaseNote, Heading
     layouts/Page.astro      masthead, colophon, fonts, styles, scheme switch
