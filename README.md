@@ -1,5 +1,7 @@
 # iyi.dev
 
+[![Net CI time saved in this repository over the last 30 days](https://metrics.stoop.build/b/nq3jguh4q3smhjq5kqfnui3y5d.svg)](https://stoop.build/docs/privacy.html#totals)
+
 The website for [iyi](https://github.com/iyilang/iyi), published at
 https://iyi.dev from this repository.
 
