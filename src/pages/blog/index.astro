@@ -32,7 +32,7 @@ const feed = `${base.replace(/\/$/, "")}/blog/rss.xml`;
       <p class="lead">
         A post for each release: what it changes, what a program written
         against the one before has to change, and the release's own notes
-        quoted from its tag.
+        quoted from its tag. And now and then, why it was built the way it was.
       </p>
       <div class="btns">
         <a class="button button--ghost" href={feed}>Follow by RSS</a>
@@ -47,6 +47,7 @@ const feed = `${base.replace(/\/$/, "")}/blog/rss.xml`;
               <p class="small meta">
                 <time datetime={post.data.date}>{longDate(post.data.date)}</time>
                 {post.data.release && <span class="chip chip--red">{post.data.release}</span>}
+                {post.data.author && <span>by {post.data.author.name}</span>}
               </p>
               <h2 class="h3">
                 <a href={href}>{post.data.title}</a>

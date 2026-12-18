@@ -566,6 +566,18 @@ def build() -> tuple[dict, list[str]]:
                 "command": COMMANDS["runtime_string"],
                 "subject": "the same program under both libraries",
             },
+            # The measurement iyi loses: a cold build of a generated pair, iyi
+            # against `go build`. A page that states the edit loop and not this
+            # would be stating the half that goes iyi's way.
+            "full_build": {
+                "lines": int(raw["full_build"]["lines"].replace(",", "")),
+                "iyi": float(raw["full_build"]["iyi"]),
+                "go": float(raw["full_build"]["go"]),
+                "unit": "s",
+                "machine": default_machine,
+                "command": COMMANDS["full_build"],
+                "subject": "a full build of lines no build has seen",
+            },
             "front_end": {
                 "seconds": float(raw["front_end"]["seconds"]),
                 "unit": "s",
