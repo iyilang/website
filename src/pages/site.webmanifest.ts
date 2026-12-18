@@ -13,9 +13,9 @@
  * the page is still loading and `theme_color` is the chrome around it, and
  * both are `--paper`, read out of `chrome/tokens.css`, because that is the
  * colour the masthead is. A manifest cannot answer `prefers-color-scheme`, so
- * it answers with the light scheme the site defaults to; the two
- * `<meta name="theme-color">` tags in the layout are what carry the dark one,
- * and they can, because a meta takes a media query.
+ * it answers with the light scheme, the base palette; the two
+ * `<meta name="theme-color">` tags in the layout carry one scheme each, and
+ * they can, because a meta takes a media query.
  *
  * Renaming the token fails this build. That is the point of reading it.
  */

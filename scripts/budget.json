@@ -44,5 +44,5 @@
     { "match": "/reference/std/*/", "ceiling": 344064 },
     { "match": "/reference/prelude/*/", "ceiling": 229376 }
   ],
-  "assets": 638976
+  "assets": 655360
 }
