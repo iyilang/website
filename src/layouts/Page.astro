@@ -2,6 +2,7 @@
 import "../../chrome/fonts.css";
 import "../../chrome/tokens.css";
 import "../../chrome/chrome.css";
+import "../../chrome/content.css";
 import "../styles/base.css";
 import "../styles/code.css";
 import "../styles/site.css";
@@ -32,7 +33,12 @@ import { existsSync } from "node:fs";
  * read the first place. Renaming a token here fails the build rather than
  * leaving a red bar over a white page, which is what this meta said before:
  * #d1333d, a colour that appears nowhere along the top of any page on the
- * site. It matches the masthead now, in each scheme. */
+ * site. It matches the masthead now, in each scheme.
+ *
+ * One meta per scheme, gated on the system's scheme, because with no stored
+ * choice the system decides which palette the page draws and the meta is read
+ * before any script runs. A stored choice can disagree with the system, so
+ * `chrome/chrome.js` sets both to the colour on screen once it has run. */
 import tokensCss from "../../chrome/tokens.css?raw";
 
 const token = (name: string): string => {
@@ -320,7 +326,8 @@ const footer = assetUrls(footerPartial.replace("{{footer}}", footerBottom));
     <link rel="manifest" href={href("site.webmanifest")} />
     <link rel="sitemap" href={href("sitemap-index.xml")} />
     <link rel="alternate" type="application/rss+xml" title="iyi blog" href={href("blog/rss.xml")} />
-    <meta name="theme-color" content={token("paper-dark")} />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content={token("paper-dark")} />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content={token("paper")} />
     <meta property="og:type" content={kind === "BlogPosting" ? "article" : "website"} />
     <meta property="og:site_name" content={siteName} />
     {indexable && <meta property="og:url" content={canonical} />}

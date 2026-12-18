@@ -23,6 +23,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      conformance:
+        description: Also compare the live properties with chrome/ (the nightly always does)
+        type: boolean
+        default: false
   schedule:
     - cron: '17 4 * * *'
 
@@ -161,3 +166,28 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # The nightly also asks the live properties whether they still wear the kit.
+  # scripts/chrome-live.mjs fetches a few pages of iyi.dev, guides, packs, docs
+  # and try with GET and nothing else, and compares them with chrome/. It needs
+  # neither the iyi checkout nor the site's dependencies, and nothing waits on
+  # it: it observes production, so it neither gates a deploy nor is gated by one.
+  #
+  # Not wrapped in stoop, on purpose. A recorded pass is a claim about this
+  # tree, and what this reads is other people's deployments, so a skipped run
+  # would hand back yesterday's answer as today's.
+  conformance:
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.conformance)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Compare the live properties with chrome/
+        run: node scripts/chrome-live.mjs

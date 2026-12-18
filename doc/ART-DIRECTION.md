@@ -19,9 +19,9 @@ and to stay honest under the reader who checks: every figure on a page is
 either counted from the tree or stamped with the machine that measured it, and
 `scripts/no-transcription.mjs` fails the build if one is typed by hand.
 
-The look is a dark page with warm greys, a wide sans for the author, a mono
-for anything a machine printed, one red accent and a green and an amber that
-report how a run ended. Rounded cards on hairlines carry the evidence. The
+The look is warm greys on a page designed dark, a wide sans for the author, a
+mono for anything a machine printed, one red accent and a green and an amber
+that report how a run ended. Rounded cards on hairlines carry the evidence. The
 mascot supplies the character, and the type does the rest: the headings are
 set a little wide and tight, so they carry weight without going to black.
 
@@ -57,8 +57,9 @@ button label sat under 4.5. Separators and soft grounds were alphas in the
 redesign; here they are the solid colour each composites to over the page,
 because an alpha is invisible to the gate.
 
-**Dark is the default on a screen.** It is the scheme the page is designed in,
-and the light one is the reader's choice, remembered.
+**The system decides first, then the reader.** With nothing stored the page
+follows the system's `prefers-color-scheme`, and the masthead's switch stores a
+choice that outranks it. Dark is the scheme the page is designed in.
 
 | Token | Value | Where it is used |
 |---|---|---|
@@ -116,15 +117,17 @@ and the gate can see both palettes. The switch is `@media screen`, and the
 `screen` is load bearing: a print is always the light palette, so printing a
 lesson does not empty a toner cartridge into the page.
 
-And the reader can turn it off. The masthead carries one control that writes
-`data-theme="light"` onto `<html>` and remembers it; an inline script in the
-head restores that choice before the first paint, so a reader who chose light
-never sees a flash of the dark page. With scripts blocked the page is dark,
-which is what the stylesheet draws with nothing set.
+And the reader can overrule it. The masthead carries one control that writes
+the scheme that is not on screen onto `<html>` as `data-theme` and remembers it
+in the `iyi-theme` cookie, which is set for all of iyi.dev so every property
+shows the same scheme. An inline script in the head restores that choice before
+the first paint, so a reader who chose never sees a flash of the other scheme.
+With nothing stored `data-theme` stays unset and the stylesheet follows the
+system, which is also what a reader with scripts blocked gets.
 
 The mark is geometry in the markup and not a character, inline SVG in
 `currentColor`, and it names what the press will do: a dark page offers the
-sun.
+sun and a light one the moon.
 
 ## Type
 
@@ -374,9 +377,9 @@ Recorded because each is a way this specific site could fail.
   every replay button, the loop's tabs and its reader switch appear only once
   a script has claimed them.
 - No colour outside `chrome/tokens.css`. Both schemes are literals in the
-  base `:root`; the dark scheme only aliases them. A `<meta name="theme-color">`
-  and the web manifest take a literal and no variable, so they read the token
-  file at build time rather than repeating it.
+  base `:root`; the dark scheme only aliases them. The `<meta name="theme-color">`
+  pair, one per scheme, and the web manifest take a literal and no variable, so
+  they read the token file at build time rather than repeating it.
 - No control edge drawn with `--hairline`. That token separates areas; a
   control's edge is `--boundary`.
 - No font subset or format the site cannot use. `scripts/fonts.mjs` decides
