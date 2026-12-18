@@ -147,6 +147,16 @@ const blog = defineCollection({
       .string()
       .regex(/^\d+\.\d+\.\d+$/, "release is a version CHANGELOG.md states, such as `0.21.0`")
       .optional(),
+    // Who wrote it, where a post is one person's account rather than the
+    // project's. A release post is the project speaking and names nobody; a
+    // post written in the first person has to say whose first person it is,
+    // on the page and in the structured data, or "I" belongs to the project.
+    author: z
+      .object({
+        name: z.string().min(1),
+        url: z.string().url(),
+      })
+      .optional(),
   }),
 });
 
