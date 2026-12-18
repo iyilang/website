@@ -6,9 +6,10 @@ import { join, resolve } from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import vm from 'node:vm';
 import { kitManifest, kitVersion } from './chrome-live.mjs';
-// The live monitor's tests ride along, so the one `node --test` line in
-// package.json's postbuild runs them too.
+// The live monitor's tests and the layout tests that measure the kit in a headless
+// Chrome ride along, so the one `node --test` line in package.json's postbuild runs them too.
 import './chrome-live.test.mjs';
+import './chrome-layout.test.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const kit = join(root, 'chrome');
