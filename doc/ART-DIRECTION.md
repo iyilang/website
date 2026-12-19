@@ -379,7 +379,9 @@ Recorded because each is a way this specific site could fail.
 - No colour outside `chrome/tokens.css`. Both schemes are literals in the
   base `:root`; the dark scheme only aliases them. The `<meta name="theme-color">`
   pair, one per scheme, and the web manifest take a literal and no variable, so
-  they read the token file at build time rather than repeating it.
+  iyi.dev's layout and the manifest read the token file at build time rather
+  than repeating it. The kit's `head.html`, which no build reads, repeats the
+  two values, and a test holds them to the token file.
 - No control edge drawn with `--hairline`. That token separates areas; a
   control's edge is `--boundary`.
 - No font subset or format the site cannot use. `scripts/fonts.mjs` decides
