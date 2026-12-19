@@ -16,7 +16,8 @@
 //              references it
 //   markup     the masthead or the footer is not the partial, once the
 //              `{{chrome}}` prefix, `aria-current` and the footer slot are set
-//              aside
+//              aside, or the page's `theme-color` metas are not the pair
+//              `head.html` ships (a second one of a consumer's own, or none)
 //   structure  the document order is not masthead, at most one sub-row, one
 //              `<main id="main">`, footer, or a property has a sub-row it
 //              must not have
@@ -154,6 +155,7 @@ export function loadKit(dir = KIT_DIR) {
   const text = (file) => bytes(file).toString("utf8");
   const masthead = text("masthead.html");
   const footer = text("footer.html");
+  const colours = themeColors(text("head.html"));
   const assetNames = new Set();
   for (const partial of [masthead, footer]) {
     for (const [, name] of partial.matchAll(/\{\{chrome\}\}\/([^\s"',<>]+)/g)) assetNames.add(name);
@@ -164,6 +166,7 @@ export function loadKit(dir = KIT_DIR) {
     text: Object.fromEntries(ASSET_FILES.map((file) => [file, text(file)])),
     masthead,
     footer,
+    themeColors: colours,
     assetNames: [...assetNames],
     version: kitVersion(dir),
     required: requiredVersion(dir),
@@ -294,8 +297,36 @@ function firstDifference(expected, actual) {
 /* The checks                                                                */
 /* ------------------------------------------------------------------------ */
 
-/** The masthead and the footer, against the partials. A missing one is a structure finding, not a markup one. */
+/**
+ * The `theme-color` metas of a document head, as `media` and `content`, in the
+ * order a browser reads them. The browser takes the first whose media matches,
+ * so a page that keeps a consumer's own beside the kit's pair can be coloured by
+ * the wrong one.
+ */
+export function themeColors(head) {
+  return [...head.matchAll(/<meta\b([^>]*)>/gi)]
+    .map((match) => attributes(match[1]))
+    .filter((a) => (a.name ?? "").toLowerCase() === "theme-color")
+    .map((a) => ({ media: a.media ?? "", content: a.content ?? "" }));
+}
+
+const describeColours = (list) =>
+  list.length === 0 ? "none" : list.map((m) => `${m.media || "always"} ${m.content}`).join(", ");
+
+/**
+ * The masthead and the footer, against the partials, and the page's theme-color
+ * metas against head.html's. A missing masthead or footer is a structure
+ * finding, not a markup one.
+ */
 function checkMarkup(html, kit, add) {
+  const headEnd = html.search(/<\/head>/i);
+  const found = themeColors(headEnd < 0 ? html : html.slice(0, headEnd));
+  /* Sorted by media: the two queries cannot both match, so their order is not
+   * a difference a reader's browser would see. */
+  const byMedia = (list) => [...list].sort((a, b) => a.media.localeCompare(b.media) || a.content.localeCompare(b.content));
+  if (JSON.stringify(byMedia(found)) !== JSON.stringify(byMedia(kit.themeColors))) {
+    add("markup", `theme-color metas are ${describeColours(found)}, not the pair head.html ships, ${describeColours(kit.themeColors)}`);
+  }
   const masthead = slice(html, '<a class="iyi-skip"', "</header>");
   if (masthead !== null) {
     const expected = normalize(kit.masthead, kit.assetNames);

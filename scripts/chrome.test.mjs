@@ -135,9 +135,10 @@ test('the two papers differ, or no repaint assertion could tell the schemes apar
 });
 
 // `shipped` names the schemes a page ships a <meta name="theme-color"> for, each with its own
-// colour and a media gate on the system's scheme, as iyi.dev's layout does. The kit's head.html
-// ships none, so the default is that chrome.js makes one.
-function browser({ host = 'guides.iyi.dev', protocol = 'https:', cookies = [], storage = {}, system = 'dark', shipped = [] } = {}) {
+// colour and a media gate on the system's scheme, as iyi.dev's layout does. A page that ships
+// none gets one made by chrome.js. `metas` hands over the elements outright, which is how the
+// pair the kit's own head.html ships is tried.
+function browser({ host = 'guides.iyi.dev', protocol = 'https:', cookies = [], storage = {}, system = 'dark', shipped = [], metas: given = null } = {}) {
   const jar = cookieJar(host, protocol);
   for (const cookie of cookies) jar.seed(cookie);
   const writes = [];
@@ -147,7 +148,7 @@ function browser({ host = 'guides.iyi.dev', protocol = 'https:', cookies = [], s
   const menu = { addEventListener() {}, setAttribute() {}, focus() {} };
   const nav = { addEventListener() {} };
   const masthead = { dataset: {}, querySelector(selector) { return selector === '.iyi-scheme-toggle' ? scheme : selector === '.iyi-menu-toggle' ? menu : nav; } };
-  const metas = shipped.map((scheme) => ({ name: 'theme-color', media: `(prefers-color-scheme: ${scheme})`, content: PAPER[scheme] }));
+  const metas = given ?? shipped.map((scheme) => ({ name: 'theme-color', media: `(prefers-color-scheme: ${scheme})`, content: PAPER[scheme] }));
   const field = { focused: 0, focus() { this.focused += 1; } };
   const page = { search: field };
   const os = { dark: system === 'dark', listeners: [] };
@@ -277,6 +278,35 @@ test('a system scheme change repaints every shipped theme-color while nobody has
   const chosen = browser({ system: 'light', shipped: ['dark', 'light'], cookies: [{ name: 'iyi-theme', value: 'dark', domain: 'iyi.dev' }] }).boot();
   chosen.os.set(true);
   assert.deepEqual(colours(chosen), [PAPER.dark, PAPER.dark], 'the choice outranks the system');
+});
+
+const attribute = (tag, name) => new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1];
+// The meta elements head.html ships, as a page that loads it has them.
+const kitMetas = () => [...text('head.html').matchAll(/<meta\b[^>]*>/g)].map(([tag]) => ({ name: attribute(tag, 'name'), media: attribute(tag, 'media'), content: attribute(tag, 'content') }));
+
+test('head.html ships the browser chrome colour once per scheme, in the paper colours, ahead of the first script', () => {
+  const head = text('head.html');
+  assert.deepEqual(kitMetas(), [
+    { name: 'theme-color', media: '(prefers-color-scheme: dark)', content: PAPER.dark },
+    { name: 'theme-color', media: '(prefers-color-scheme: light)', content: PAPER.light },
+  ]);
+  // A script that blocks holds the parser, and the browser cannot colour its own chrome from a tag it has not read.
+  assert.ok(head.lastIndexOf('<meta') < head.indexOf('<script'), 'a meta comes after the first script');
+});
+
+test('chrome.js repaints the pair head.html ships to the colour on screen, and makes no third', () => {
+  for (const system of ['dark', 'light']) {
+    for (const stored of [undefined, 'dark', 'light']) {
+      const shown = stored || system;
+      const b = browser({ system, metas: kitMetas(), cookies: stored ? [{ name: 'iyi-theme', value: stored, domain: 'iyi.dev' }] : [] });
+      const label = `${system} system, ${stored ?? 'nothing'} stored`;
+      b.boot();
+      assert.deepEqual(colours(b), [PAPER[shown], PAPER[shown]], label);
+      b.click.scheme();
+      assert.deepEqual(colours(b), Array(2).fill(PAPER[shown === 'dark' ? 'light' : 'dark']), `${label}, after the switch`);
+      assert.equal(b.metas.length, 2, `${label}: a third was made`);
+    }
+  }
 });
 
 test('a page that ships no theme-color gets exactly one, and keeps it through every repaint', () => {

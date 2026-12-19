@@ -168,8 +168,57 @@ class Browser {
     await this.evaluate('document.fonts.ready.then(() => true)');
   }
 
-  async width(width) {
-    await this.page('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+  async size(width, height) {
+    await this.page('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+  }
+
+  width(width) {
+    return this.size(width, 900);
+  }
+
+  /** The system's colour scheme, as `prefers-color-scheme` reports it; `null` hands it back. */
+  async scheme(value) {
+    await this.page('Emulation.setEmulatedMedia', { features: value ? [{ name: 'prefers-color-scheme', value }] : [] });
+  }
+
+  /** A real press of the mouse at the middle of what `selector` finds, so a control that is covered cannot be pressed. */
+  async click(selector) {
+    const at = await this.evaluate(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    await this.page('Input.dispatchMouseEvent', { type: 'mouseMoved', ...at });
+    await this.page('Input.dispatchMouseEvent', { type: 'mousePressed', ...at, button: 'left', clickCount: 1 });
+    await this.page('Input.dispatchMouseEvent', { type: 'mouseReleased', ...at, button: 'left', clickCount: 1 });
+    await this.frame();
+  }
+
+  /** One turn of the wheel over a point, as a trackpad or a mouse sends it. */
+  async wheel(x, y, deltaY) {
+    await this.page('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY });
+  }
+
+  /** A key going down and up on whatever has focus. Only the keys these tests press. */
+  async press(key) {
+    const code = { Tab: 9, Escape: 27 }[key];
+    assert.ok(code, `no key code for ${key}`);
+    await this.page('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key, windowsVirtualKeyCode: code });
+    await this.page('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, windowsVirtualKeyCode: code });
+    await this.frame();
+  }
+
+  /** Let the page lay out and paint what the last input changed. */
+  frame() {
+    return this.evaluate('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))');
+  }
+
+  /** Wait until `read()` has said the same thing twice running, for a scroll that glides rather than jumps. */
+  async settled(read) {
+    let last = JSON.stringify(await read());
+    for (let tries = 0; tries < 60; tries++) {
+      await new Promise((done) => setTimeout(done, 50));
+      const now = JSON.stringify(await read());
+      if (now === last) return JSON.parse(now);
+      last = now;
+    }
+    throw new Error(`never settled: ${last}`);
   }
 
   async evaluate(expression) {
@@ -213,6 +262,7 @@ function probe() {
     faces: [...document.fonts].filter((face) => face.status === 'loaded').map((face) => face.family),
     footer: null,
     subbar: null,
+    menu: null,
   };
   const colophon = document.querySelector('.iyi-colophon-inner');
   if (colophon) {
@@ -245,7 +295,69 @@ function probe() {
       actions: end ? [...end.children].map(named) : [],
     };
   }
+  const header = document.querySelector('.iyi-masthead');
+  if (header) {
+    const nav = header.querySelector('.iyi-nav');
+    const toggle = header.querySelector('.iyi-menu-toggle');
+    const style = getComputedStyle(nav);
+    out.menu = {
+      viewport: { width: innerWidth, height: innerHeight },
+      scrollY,
+      expanded: toggle.getAttribute('aria-expanded'),
+      open: header.dataset.open ?? null,
+      header: rect(header),
+      wordmark: rect(header.querySelector('.iyi-wordmark')),
+      scheme: rect(header.querySelector('.iyi-scheme-toggle')),
+      toggle: rect(toggle),
+      toggleShown: getComputedStyle(toggle).display !== 'none',
+      nav: rect(nav),
+      navShown: style.display !== 'none',
+      overflowY: style.overflowY,
+      maxHeight: style.maxHeight,
+      overscroll: style.overscrollBehaviorY,
+      scrollHeight: nav.scrollHeight,
+      clientHeight: nav.clientHeight,
+      scrollWidth: nav.scrollWidth,
+      clientWidth: nav.clientWidth,
+      links: [...nav.querySelectorAll('a')].map((a) => ({ text: a.textContent.trim(), ...rect(a) })),
+    };
+  }
   return out;
+}
+
+/** Scroll the open panel, and only the panel, until each link has had its turn at the bottom of it, and say where each ended up. */
+function reach() {
+  const nav = document.querySelector('.iyi-nav');
+  const seen = [];
+  for (const link of nav.querySelectorAll('a')) {
+    nav.scrollTop = 0;
+    const panel = nav.getBoundingClientRect();
+    const before = link.getBoundingClientRect();
+    if (before.bottom > panel.bottom) nav.scrollTop = before.bottom - panel.bottom;
+    const box = link.getBoundingClientRect();
+    seen.push({ text: link.textContent.trim(), top: box.top, bottom: box.bottom, panelTop: panel.top, panelBottom: panel.bottom, screen: innerHeight, page: scrollY });
+  }
+  nav.scrollTop = 0;
+  return seen;
+}
+
+/** What has keyboard focus, and where it is in relation to the panel and the screen. */
+function focused() {
+  const el = document.activeElement;
+  const nav = document.querySelector('.iyi-nav');
+  const box = el.getBoundingClientRect();
+  const panel = nav.getBoundingClientRect();
+  return {
+    text: el.textContent.trim(),
+    inNav: nav.contains(el),
+    onToggle: el.classList.contains('iyi-menu-toggle'),
+    top: box.top,
+    bottom: box.bottom,
+    panelTop: panel.top,
+    panelBottom: panel.bottom,
+    screen: innerHeight,
+    page: scrollY,
+  };
 }
 
 /* ------------------------------------------------------------------------ */
@@ -287,6 +399,55 @@ function subbarProblems(m) {
   s.links.forEach((a, i) => s.links.slice(i + 1).forEach((b) => {
     if (meets(a, b)) found.push(`"${a.text}" and "${b.text}" overlap`);
   }));
+  return found;
+}
+
+/** The menu just after its button was pressed: shown, announced as open, and no taller than the screen. */
+function menuProblems(m) {
+  const h = m.menu;
+  if (!h) return ['the page has no masthead to measure'];
+  const found = [];
+  if (h.expanded !== 'true' || h.open !== 'true') found.push(`after the press the button says aria-expanded="${h.expanded}" and the bar data-open="${h.open}"`);
+  if (!h.navShown) return [...found, 'the menu is not shown after the press'];
+  if (m.overflow > 0) found.push(`the page scrolls sideways by ${px(m.overflow)}`);
+  if (h.scrollY !== 0) found.push(`the page scrolled ${h.scrollY}px behind the menu`);
+  if (h.header.bottom > h.viewport.height + 0.5) found.push(`the open bar ends ${px(h.header.bottom - h.viewport.height)} below the screen`);
+  if (h.scrollWidth > h.clientWidth + 0.5) found.push(`the panel holds ${px(h.scrollWidth - h.clientWidth)} more width than it shows`);
+  return found;
+}
+
+/** The bar at 960px and up: the nav is part of it, in one line, with no menu button and no cap on it. */
+function desktopNavProblems(m) {
+  const h = m.menu;
+  if (!h) return ['the page has no masthead to measure'];
+  const found = [];
+  if (h.toggleShown) found.push('the menu button is shown');
+  if (!h.navShown) found.push('the nav is hidden');
+  if (h.overflowY !== 'visible' || h.maxHeight !== 'none') found.push(`the nav is capped (overflow-y ${h.overflowY}, max-height ${h.maxHeight})`);
+  if (Math.round(h.header.bottom - h.header.top) !== 61) found.push(`the bar is ${px(h.header.bottom - h.header.top)} tall, not 61px`);
+  if (new Set(h.links.map((l) => Math.round(l.top))).size !== 1) found.push('the links are not on one line');
+  return found;
+}
+
+/** What `reach()` found: every link must have been brought fully into view by scrolling the panel alone. */
+function reachProblems(seen) {
+  return seen.flatMap((l) => {
+    const floor = Math.min(l.panelBottom, l.screen);
+    const found = [];
+    if (l.bottom > floor + 0.5) found.push(`"${l.text}" stays ${px(l.bottom - floor)} below the bottom of what can be seen, scrolled as far as the panel goes`);
+    if (l.top < l.panelTop - 0.5) found.push(`"${l.text}" is above the panel`);
+    if (l.page !== 0) found.push(`"${l.text}" needed the page to scroll (${l.page}px)`);
+    return found;
+  });
+}
+
+/** Where keyboard focus is after a Tab: on the link it should be, and in view. */
+function focusProblems(f, link) {
+  const found = [];
+  if (!f.inNav || f.text !== link) found.push(`focus is on "${f.text}", not "${link}"`);
+  const floor = Math.min(f.panelBottom, f.screen);
+  if (f.bottom > floor + 0.5 || f.top < f.panelTop - 0.5) found.push(`"${f.text}" has focus but is ${f.bottom > floor ? `${px(f.bottom - floor)} below` : `${px(f.panelTop - f.top)} above`} the part of the panel in view`);
+  if (f.page !== 0) found.push(`the page scrolled ${f.page}px to bring "${f.text}" into view`);
   return found;
 }
 
@@ -480,8 +641,165 @@ if (!chrome) {
       assert.ok(wrong.some((w) => /the lead holds \d/.test(w)), wrong.join('; '));
     });
 
+    // The menu, opened the way a reader opens it: with a press of the button.
+    const PHONES = [[320, 568], [667, 375], [844, 390], [360, 640], [375, 667], [390, 844], [768, 1024], [959, 600]];
+    // Where the ten links are shorter than the screen, so nothing has to scroll.
+    const ROOMY = ['360x640', '375x667', '390x844', '768x1024'];
+    const openMenu = async (width, height, url = `${fixtures.origin}/page?lead=docs`) => {
+      await browser.size(width, height);
+      await browser.goto(url);
+      await browser.click('.iyi-menu-toggle');
+      const m = await browser.measure();
+      assert.equal(`${m.width}x${m.menu.viewport.height}`, `${width}x${height}`, 'the viewport did not take');
+      return m;
+    };
+    const navState = () => browser.evaluate('(() => { const nav = document.querySelector(".iyi-nav"); return { top: nav.scrollTop, most: nav.scrollHeight - nav.clientHeight, page: scrollY }; })()');
+
+    test('the open menu stays on the screen at every phone size, and every link can be scrolled to inside it', async () => {
+      const wrong = [];
+      for (const [width, height] of PHONES) {
+        const m = await openMenu(width, height);
+        for (const problem of menuProblems(m)) wrong.push(`${width}x${height}: ${problem}`);
+        for (const problem of reachProblems(await browser.evaluate(`(${reach})()`))) wrong.push(`${width}x${height}: ${problem}`);
+      }
+      assert.deepEqual(wrong, []);
+    });
+
+    test('a menu that fits is left alone, and one that does not fills the screen to the pixel, no more and no less', async () => {
+      for (const [width, height] of PHONES) {
+        const { menu: h } = await openMenu(width, height);
+        const label = `${width}x${height}`;
+        const natural = h.scrollHeight + 62; // the 60px row, the panel's hairline above its links, and the bar's own below
+        if (ROOMY.includes(label)) {
+          assert.ok(natural <= height, `${label}: ten links are ${natural}px, which is not shorter than this screen: the sets of sizes are out of date`);
+          assert.ok(h.clientHeight >= h.scrollHeight, `${label}: a menu that fits has a scrollbar (${h.clientHeight} of ${h.scrollHeight})`);
+          assert.ok(Math.abs(h.header.bottom - natural) < 1, `${label}: the open bar is ${px(h.header.bottom)} tall, not the ${natural}px it needs`);
+        } else {
+          assert.ok(natural > height, `${label}: ten links are ${natural}px, which fits this screen: the sets of sizes are out of date`);
+          assert.ok(h.clientHeight < h.scrollHeight, `${label}: the panel is not scrollable (${h.clientHeight} of ${h.scrollHeight})`);
+          assert.ok(Math.abs(h.header.bottom - height) < 1, `${label}: the open bar ends at ${px(h.header.bottom)} on a ${height}px screen`);
+        }
+      }
+    });
+
+    test('the bar does not move when the menu opens, and the links start where the shut bar ended', async () => {
+      for (const [width, height] of [[320, 568], [390, 844], [667, 375]]) {
+        await browser.size(width, height);
+        await browser.goto(`${fixtures.origin}/page?lead=docs`);
+        const shut = (await browser.measure()).menu;
+        await browser.click('.iyi-menu-toggle');
+        const open = (await browser.measure()).menu;
+        const at = `${width}x${height}`;
+        assert.equal(Math.round(shut.header.bottom - shut.header.top), 61, `${at}: the shut bar is not 61px`);
+        for (const part of ['wordmark', 'scheme', 'toggle']) assert.deepEqual(open[part], shut[part], `${at}: the ${part} moved when the menu opened`);
+        assert.ok(Math.abs(open.nav.top - (shut.header.bottom - 1)) < 0.5, `${at}: the links start ${px(open.nav.top - shut.header.bottom + 1)} from where the shut bar ended`);
+      }
+    });
+
+    test('pressing the button again shuts the menu, and the bar is the bar it was', async () => {
+      await browser.size(390, 844);
+      await browser.goto(`${fixtures.origin}/page?lead=docs`);
+      const before = (await browser.measure()).menu;
+      await browser.click('.iyi-menu-toggle');
+      await browser.click('.iyi-menu-toggle');
+      const after = (await browser.measure()).menu;
+      assert.equal(after.expanded, 'false');
+      assert.equal(after.open, 'false');
+      assert.equal(after.navShown, false, 'the links are still shown');
+      assert.deepEqual(after.header, before.header);
+    });
+
+    test('every link takes keyboard focus in turn, the panel brings it into view, and Escape shuts the menu', async () => {
+      const wrong = [];
+      for (const [width, height] of [[320, 568], [667, 375]]) {
+        const { menu: h } = await openMenu(width, height);
+        const names = h.links.map((l) => l.text);
+        assert.equal(names.length, 10);
+        await browser.evaluate('document.querySelector(".iyi-wordmark").focus()');
+        for (const name of names) {
+          await browser.press('Tab');
+          for (const problem of focusProblems(await browser.evaluate(`(${focused})()`), name)) wrong.push(`${width}x${height}: ${problem}`);
+        }
+        await browser.press('Escape');
+        const after = await browser.measure();
+        const toggle = await browser.evaluate(`(${focused})()`);
+        if (after.menu.expanded !== 'false' || after.menu.navShown) wrong.push(`${width}x${height}: Escape did not shut the menu`);
+        if (!toggle.onToggle) wrong.push(`${width}x${height}: after Escape focus is on "${toggle.text}", not on the menu button`);
+      }
+      assert.deepEqual(wrong, []);
+    });
+
+    test('the panel takes the wheel, and a scroll that reaches its end does not carry on into the page behind it', async () => {
+      const { menu: h } = await openMenu(667, 375);
+      const at = { x: 333, y: (h.nav.top + h.nav.bottom) / 2 };
+      for (let i = 0; i < 12; i++) await browser.wheel(at.x, at.y, 240);
+      const after = await browser.settled(navState);
+      assert.ok(after.most > 200, `the premise: there is something to scroll (${after.most}px)`);
+      assert.equal(after.top, after.most, 'the wheel did not bring the panel to its end');
+      assert.equal(after.page, 0, `the scroll carried on into the page, which moved ${after.page}px`);
+    });
+
+    test('from 960px the nav stays in the bar, uncapped, and a menu left open on a phone does not cap it', async () => {
+      const wrong = [];
+      for (const [width, height] of [[960, 500], [1024, 400], [1440, 900]]) {
+        await browser.size(width, height);
+        await browser.goto(`${fixtures.origin}/page?lead=docs`);
+        for (const problem of desktopNavProblems(await browser.measure())) wrong.push(`${width}x${height}: ${problem}`);
+      }
+      await openMenu(390, 800);
+      await browser.size(1280, 400);
+      await browser.frame();
+      const widened = await browser.measure();
+      assert.equal(widened.menu.open, 'true', 'the premise: the menu is still marked open');
+      for (const problem of desktopNavProblems(widened)) wrong.push(`opened at 390, then widened to 1280x400: ${problem}`);
+      assert.deepEqual(wrong, []);
+    });
+
+    test('the measurements find the menu defect when the cap is taken off', async () => {
+      await openMenu(320, 568);
+      await browser.evaluate(`document.head.append(Object.assign(document.createElement('style'), { textContent: '.iyi-masthead .iyi-nav { max-height: none !important; overflow: visible !important; }' })), true`);
+      await browser.frame();
+      const wrong = [...menuProblems(await browser.measure()), ...reachProblems(await browser.evaluate(`(${reach})()`))];
+      assert.ok(wrong.some((w) => /the open bar ends \d+(\.\d)?px below the screen/.test(w)), wrong.join('; '));
+      assert.ok(wrong.some((w) => /"GitHub" stays \d/.test(w)), wrong.join('; '));
+    });
+
+    // The system's scheme is the one thing that picks the colour before any script has run.
+    test('before any script runs, the kit head tells the browser the colour of the system scheme', async () => {
+      const css = text('tokens.css').replace(/\/\*[\s\S]*?\*\//g, '');
+      const paper = { light: /--paper:\s*(#[0-9a-f]{6})\s*;/.exec(css)[1], dark: /--paper-dark:\s*(#[0-9a-f]{6})\s*;/.exec(css)[1] };
+      try {
+        for (const scheme of ['light', 'dark']) {
+          await browser.scheme(scheme);
+          await browser.width(1280);
+          await browser.goto(`${fixtures.origin}/page?lead=docs`);
+          // What the server sent, not what the page became: chrome.js has run by now and repainted every one.
+          const sent = await browser.evaluate(`fetch(location.href).then((r) => r.text()).then((html) => {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const metas = [...doc.querySelectorAll('meta[name="theme-color"]')];
+            const picked = metas.find((meta) => !meta.media || matchMedia(meta.media).matches);
+            return { count: metas.length, picked: picked ? picked.content : null };
+          })`);
+          assert.deepEqual(sent, { count: 2, picked: paper[scheme] }, `${scheme} system`);
+        }
+      } finally {
+        await browser.scheme(null);
+      }
+    });
+
     // iyi.dev compiles the kit into its own bundle, and a bundler may rewrite a media query on the way.
     // The built page is where it shows.
+    test('the built iyi.dev pages keep an open menu on the screen at 320x568, 667x375 and 844x390', { skip: !built && 'run after a build' }, async () => {
+      const wrong = [];
+      for (const path of ['/', '/why/', '/reference/std/int/', '/404.html']) {
+        for (const [width, height] of [[320, 568], [667, 375], [844, 390]]) {
+          const m = await openMenu(width, height, `${site.origin}${path}`);
+          for (const problem of [...menuProblems(m), ...reachProblems(await browser.evaluate(`(${reach})()`))]) wrong.push(`${path} ${width}x${height}: ${problem}`);
+        }
+      }
+      assert.deepEqual(wrong, [], 'dist is what the last build made of chrome/: if chrome/ changed since, run npm run build');
+    });
+
     test('the built iyi.dev pages keep their footers inside the column at 320, 360 and 390px', { skip: !built && 'run after a build' }, async () => {
       const wrong = [];
       for (const path of ['/', '/why/', '/reference/std/int/', '/404.html']) {

@@ -41,10 +41,13 @@ function subbar(property) {
   });
 }
 
+// The pair of metas a page that loads head.html has, and that iyi.dev's layout ships beside its own bundles.
+const THEME_METAS = kit.themeColors.map((m) => `<meta name="theme-color" media="${m.media}" content="${m.content}">`).join('');
+
 function pageHtml(property, path) {
   const bundled = property.assets === 'bundled';
   const head = bundled
-    ? `<script>${kit.text['theme.js']}</script><link rel="stylesheet" href="/_astro/Page.A1b2C3d4.css"><script type="module" src="/_astro/Page.astro.TcmkkWoB.js"></script>`
+    ? `${THEME_METAS}<script>${kit.text['theme.js']}</script><link rel="stylesheet" href="/_astro/Page.A1b2C3d4.css"><script type="module" src="/_astro/Page.astro.TcmkkWoB.js"></script>`
     : fill(partial('head.html'), { chrome: PREFIX[property.name] });
   let masthead = bundled
     ? partial('masthead.html').replace(/\{\{chrome\}\}\/([^\s"',<>]+)/g, (_, name) => `/_astro/${hashed(name)}`)
@@ -161,6 +164,35 @@ test('the masthead and the footer are the partials, and only a prefix, the curre
   const tail = await check({ page: (property, path, html) => (property.name === 'guides' ? html.replace('</div></div></footer>', '</div></footer>') : html) });
   assert.ok(names(tail).includes('markup:guides'));
   assert.match(tail.findings[0].message, /^footer closes differently/);
+});
+
+test('the theme-color metas are the pair head.html ships: a consumer\'s own beside it, none, or another colour is a finding', async () => {
+  assert.deepEqual(kit.themeColors.map((m) => m.media), ['(prefers-color-scheme: dark)', '(prefers-color-scheme: light)'], 'the premise: the kit ships a pair');
+  assert.deepEqual((await check()).findings, [], 'every property, the bundled one included, carries the pair as it stands');
+  // An edit that changed nothing would pass for the right reason of a wrong test, so each says so when it did.
+  const edit = (name, change) => ({
+    page: (property, path, html) => {
+      if (property.name !== name) return html;
+      const changed = change(html);
+      assert.notEqual(changed, html, `the edit changed nothing on ${name} ${path}`);
+      return changed;
+    },
+  });
+  const own = await check(edit('docs', (html) => html.replace('</head>', '<meta name="theme-color" content="#111111"></head>')));
+  assert.deepEqual(names(own), ['markup:docs'], 'a third, the consumer\'s own');
+  assert.match(own.findings[0].message, /^theme-color metas are .*#111111.*, not the pair head\.html ships/);
+  const none = await check(edit('guides', (html) => html.replaceAll(/<meta name="theme-color"[^>]*>/g, '')));
+  assert.deepEqual(names(none), ['markup:guides'], 'the same finding on two pages is one finding');
+  assert.equal(none.findings[0].urls.length, 2);
+  assert.match(none.findings[0].message, /^theme-color metas are none, not the pair/);
+  const colour = await check(edit('try', (html) => html.replace(/(media="\(prefers-color-scheme: light\)" content=")#ffffff/, '$1#fff')));
+  assert.deepEqual(names(colour), ['markup:try']);
+  const unconditional = await check(edit('site', (html) => html.replace(/ media="\(prefers-color-scheme: dark\)"/, '')));
+  assert.deepEqual(names(unconditional), ['markup:site'], 'a meta that is not keyed to a scheme is read for both');
+  const reordered = await check(edit('docs', (html) => html.replace(/(<meta name="theme-color"[^>]*>)\s*(<meta name="theme-color"[^>]*>)/, '$2$1')));
+  assert.deepEqual(reordered.findings, [], 'two queries that cannot both match have no order a browser sees');
+  const duplicate = await check(edit('try', (html) => html.replace('</head>', `${THEME_METAS}</head>`)));
+  assert.deepEqual(names(duplicate), ['markup:try'], 'the kit\'s own pair twice is two too many');
 });
 
 test('a bundler hashing the kit images is not drift, and a different image is', () => {
