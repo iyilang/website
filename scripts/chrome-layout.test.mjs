@@ -238,10 +238,24 @@ class Browser {
       if (!this.dead) await Promise.race([this.send('Browser.close'), new Promise((done) => (timer = setTimeout(done, 2000)))]);
     } catch {}
     clearTimeout(timer);
+    const exited = new Promise((done) => {
+      if (this.child.exitCode !== null || this.child.signalCode !== null) return done();
+      this.child.once('exit', done);
+      // A spawn that failed never exits.
+      this.child.once('error', done);
+    });
     this.child.kill('SIGKILL');
+    await exited;
     this.child.stdio[3].destroy();
     this.child.stdio[4].destroy();
-    rmSync(this.profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    // Chrome's helper processes can outlive it by a moment and write into the
+    // profile as it is deleted. A leftover temp directory is not a layout
+    // finding, and a throw here would skip the rest of the teardown.
+    try {
+      rmSync(this.profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    } catch (error) {
+      console.warn(`left ${this.profile} behind: ${error.message}`);
+    }
   }
 }
 
@@ -526,11 +540,12 @@ if (!chrome) {
       site = built ? await serve({ base: dist }) : null;
     });
     after(async () => {
-      await browser?.close();
+      // The servers first: one left listening keeps the test run from exiting.
       for (const one of [fixtures, site]) {
         one?.server.closeAllConnections();
         one?.server.close();
       }
+      await browser?.close();
     });
 
     const open = async (query) => {
