@@ -36,8 +36,9 @@ and then no artifact can carry what it produced.
 
 Crystal's macros can ask anything. `all_subclasses` answers with every type in
 the build, `macro finished` runs at the end of one, and `macro_run` shells out
-to a program. R-5 replaces all of it with one arrangement: a macro is attached
-to a declaration, reads that declaration, and sees nothing global.
+to a program. R-5's answer is one arrangement whose output can travel: a macro
+is attached to a declaration, reads that declaration, and sees nothing global.
+Ordinary macros and lifecycle hooks are [still there](#hooks-outside-a-derive).
 
 ## Attached, and what that means
 
@@ -94,6 +95,42 @@ own, because you cannot reopen it.
 A consumer never runs the macro. It reads the generated signatures out of the
 artifact like any other export, which is why this sample is one of the
 programs `bench/samples_roundtrip.sh` rebuilds with `std/derives` deleted.
+
+## Hooks, outside a derive
+
+Crystal's lifecycle hooks work in iyi. A hook is a macro the compiler calls,
+so you never call one yourself:
+
+| Hook | Runs when |
+|---|---|
+| `macro included` | a type writes `include` for the module |
+| `macro extended` | a type writes `extend` for the module |
+| `macro inherited` | a class or struct subclasses the type |
+| `macro method_added(method)` | an instance method is defined in the type, after the hook |
+| `macro finished` | the compiler has read every declaration |
+
+```crystal
+module Describes
+  macro included
+    def describe : String
+      "a {{ @type }}"
+    end
+  end
+end
+
+struct Card
+  include Describes
+end
+
+puts Card.new.describe # a Card
+```
+
+A derive cannot define a hook, because a hook answers against the whole
+program. `macro method_missing` is refused everywhere in a `.iyi` file: R-3
+says a type's methods are the ones its module and impls declare. A trait is
+implemented rather than included, so `macro included` written in a trait never
+runs. The [macros and hooks guide](https://guides.iyi.dev/macros-and-hooks) has
+each hook with a program you can run.
 
 ## Ask about the whole program
 
